@@ -25,4 +25,24 @@ jobs:
           context: .
           platforms: linux/arm64
           push: true
+          provenance: false
+          sbom: false
           tags: ghcr.io/bdtplay/wdtt-server-arm64:latest
+
+      - name: Export RouterOS-compatible .tar
+        run: |
+          sudo apt-get update && sudo apt-get install -y skopeo
+          rm -f wdtt-server-arm64.tar
+          skopeo copy \
+            --override-os linux --override-arch arm64 \
+            --src-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+            docker://ghcr.io/bdtplay/wdtt-server-arm64:latest \
+            docker-archive:wdtt-server-arm64.tar:wdtt-server-arm64:latest
+          tar -tf wdtt-server-arm64.tar | head -n 10
+
+      - name: Upload .tar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wdtt-server-arm64-tar
+          path: wdtt-server-arm64.tar
+          retention-days: 30
